@@ -1,0 +1,93 @@
+/* App */
+table {
+  margin: auto;
+}
+td {
+  padding: 0 10px;
+}
+#app {
+  font-family: Avenir, Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-align: center;
+  margin-top: 60px;
+}
+a {
+  color: black;
+}
+html {
+  background: white;
+}
+
+/* SkyComponent */
+#horizon {
+  width: 100%;
+  overflow: scroll;
+  text-align: center;
+}
+
+svg {
+  display: block;
+  margin: auto;
+}
+
+.axislabel {
+  font-size: 10px;
+}
+
+.moonlit {
+  fill: white;
+  stroke: none;
+}
+
+.moondark {
+  fill: #444;
+  stroke: none;
+}
+
+.moonborder {
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 1px;
+  fill: none;
+}
+
+
+.orbit {
+  fill: none;
+  stroke: black;
+  stroke-width: 1px;
+  stroke-dasharray: 2 2;
+}
+
+.tinylit {
+  fill: rgba(255, 255, 255, 0.5);
+  stroke: black;
+  stroke-width: 1px;
+}
+
+.tinydark {
+  fill: rgba(0, 0, 0, 0.5);
+  stroke: rgba(0, 0, 0, 0.5);
+  stroke-width: 1px;
+}
+
+.risePath {
+  stroke: black;
+  fill: none;
+  stroke-width: 1px;
+  stroke-dasharray: 1 1;
+}
+
+.cardinaltime {
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.cardinalposition {
+  text-anchor: middle;
+}
+
+.tinycardinal {
+  text-anchor: middle;
+  font-size: 10px;
+}

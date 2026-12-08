@@ -1,21 +1,18 @@
-<template>
+// SkyComponent: was src/SkyComponent.vue (Vue CLI single-file component)
+const SkyComponent = {
+  template: `
   <div>
     <div id="d3">
       <div id="moon"></div>
       <small
         >{{ phaseText }} ({{
-          Number(100 * this.illuminated).toFixed(1)
+          Number(100 * illuminated).toFixed(1)
         }}%)</small
       >
       <div id="horizon"></div>
     </div>
   </div>
-</template>
-
-<script>
-const d3 = require("d3");
-
-export default {
+  `,
   name: "sky-component",
   props: ["now", "angle", "illuminated", "times", "currentPosition", "waxWane"],
   data: function() {
@@ -355,78 +352,3 @@ export default {
     }
   }
 };
-</script>
-
-<style>
-#horizon {
-  width: 100%;
-  overflow: scroll;
-  text-align: center;
-}
-
-svg {
-  display: block;
-  margin: auto;
-}
-
-.axislabel {
-  font-size: 10px;
-}
-
-.moonlit {
-  fill: white;
-  stroke: none;
-}
-
-.moondark {
-  fill: #444;
-  stroke: none;
-}
-
-.moonborder {
-  stroke: rgba(0, 0, 0, 0.5);
-  stroke-width: 1px;
-  fill: none;
-}
-
-
-.orbit {
-  fill: none;
-  stroke: black;
-  stroke-width: 1px;
-  stroke-dasharray: 2 2;
-}
-
-.tinylit {
-  fill: rgba(255, 255, 255, 0.5);
-  stroke: black;
-  stroke-width: 1px;
-}
-
-.tinydark {
-  fill: rgba(0, 0, 0, 0.5);
-  stroke: rgba(0, 0, 0, 0.5);
-  stroke-width: 1px;
-}
-
-.risePath {
-  stroke: black;
-  fill: none;
-  stroke-width: 1px;
-  stroke-dasharray: 1 1;
-}
-
-.cardinaltime {
-  font-size: 10px;
-  text-anchor: middle;
-}
-
-.cardinalposition {
-  text-anchor: middle;
-}
-
-.tinycardinal {
-  text-anchor: middle;
-  font-size: 10px;
-}
-</style>

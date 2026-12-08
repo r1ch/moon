@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1.0">
+    <link rel="icon" href="favicon.ico">
+    <link rel="stylesheet" href="style.css">
+    <title>moon</title>
+  </head>
+  <body>
+    <noscript>
+      <strong>We're sorry but moon doesn't work properly without JavaScript enabled. Please enable it to continue.</strong>
+    </noscript>
+    <div id="root"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@3.5.13/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <!-- meeusjs ends with `module.exports = A`; give it a module object so it runs in a browser and leaves `A` global -->
+    <script>window.module = { exports: {} };</script>
+    <script src="https://cdn.jsdelivr.net/npm/meeusjs@1.0.4/meuusjs.1.0.3.min.js"></script>
+    <script>delete window.module;</script>
+    <script src="sky.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

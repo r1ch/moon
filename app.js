@@ -1,6 +1,8 @@
-<template>
+// App: was src/App.vue (Vue CLI single-file component)
+const App = {
+  template: `
   <div id="app">
-    {{ this.now.toLocaleTimeString() }}<br />
+    {{ now.toLocaleTimeString() }}<br />
     <table>
       <tr>
         <td>Rise</td>
@@ -8,17 +10,17 @@
       </tr>
       <tr>
         <td>
-          {{ this.nextRise.time.toLocaleTimeString() }}<br />
+          {{ nextRise.time.toLocaleTimeString() }}<br />
           <small>{{
-            this.nextRise.time.getDate() == this.now.getDate()
+            nextRise.time.getDate() == now.getDate()
               ? "today"
               : "tomorrow"
           }}</small>
         </td>
         <td>
-          {{ this.nextSet.time.toLocaleTimeString() }}<br />
+          {{ nextSet.time.toLocaleTimeString() }}<br />
           <small>{{
-            this.nextSet.time.getDate() == this.now.getDate()
+            nextSet.time.getDate() == now.getDate()
               ? "today"
               : "tomorrow"
           }}</small>
@@ -51,13 +53,7 @@
       :waxWane="waxWane"
     ></sky-component>
   </div>
-</template>
-
-<script>
-import SkyComponent from "./SkyComponent.vue";
-const A = require("meeusjs");
-
-export default {
+  `,
   name: "App",
   components: { SkyComponent },
   data: () => ({
@@ -239,26 +235,5 @@ export default {
     }
   }
 };
-</script>
 
-<style>
-table {
-  margin: auto;
-}
-td {
-  padding: 0 10px;
-}
-#app {
-  font-family: Avenir, Helvetica, Arial, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  text-align: center;
-  margin-top: 60px;
-}
-a {
-  color: black;
-}
-html {
-  background: white;
-}
-</style>
+Vue.createApp(App).mount("#root");
