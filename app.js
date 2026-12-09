@@ -1,237 +1,149 @@
-// App: was src/App.vue (Vue CLI single-file component)
+// App: clock, next rise/set, location, the moon picture and the 2-day horizon chart, plus the bearing finder.
+const LONDON = { latitude: 51.5074, longitude: -0.1278, altitude: 0 };
+const STORAGE_KEY = "moon.location";
+const DAY = 864e5;
+
+function loadLocation() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+    if (saved && isFinite(saved.latitude) && isFinite(saved.longitude)) return saved;
+  } catch (e) { /* storage blocked or corrupt: fall back to London */ }
+  return null;
+}
+
+function dayWord(date, now) {
+  const startOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((startOf(date) - startOf(now)) / DAY);
+  if (days === 0) return "today";
+  if (days === 1) return "tomorrow";
+  return date.toLocaleDateString([], { weekday: "long" });
+}
+
 const App = {
+  components: { SkyComponent, FinderComponent },
   template: `
   <div id="app">
-    {{ now.toLocaleTimeString() }}<br />
-    <table>
+    <div class="clock">{{ now.toLocaleTimeString() }}</div>
+    <table class="riseset">
+      <tr><td>Rise</td><td>Set</td></tr>
       <tr>
-        <td>Rise</td>
-        <td>Set</td>
-      </tr>
-      <tr>
-        <td>
-          {{ nextRise.time.toLocaleTimeString() }}<br />
-          <small>{{
-            nextRise.time.getDate() == now.getDate()
-              ? "today"
-              : "tomorrow"
-          }}</small>
-        </td>
-        <td>
-          {{ nextSet.time.toLocaleTimeString() }}<br />
-          <small>{{
-            nextSet.time.getDate() == now.getDate()
-              ? "today"
-              : "tomorrow"
-          }}</small>
-        </td>
+        <td v-if="nextRise">{{ hm(nextRise.time) }} <span class="dir">{{ cardinal(nextRise.bearing) }}</span><br /><small>{{ dayWord(nextRise.time, now) }}</small></td>
+        <td v-else>–</td>
+        <td v-if="nextSet">{{ hm(nextSet.time) }} <span class="dir">{{ cardinal(nextSet.bearing) }}</span><br /><small>{{ dayWord(nextSet.time, now) }}</small></td>
+        <td v-else>–</td>
       </tr>
     </table>
 
-    <br />
-    <p v-if="deviceCoordinates.default">
-      I've assumed you're in London
-      <br />
-      <a href="#" v-if="!deviceCoordinates.error" @click="locate"
-        >Update location</a
-      >
+    <p class="where">
+      <template v-if="located">
+        {{ location.latitude.toFixed(3) }}, {{ location.longitude.toFixed(3) }}
+        <span v-if="location.altitude">· {{ location.altitude.toFixed(0) }} m</span>
+        <br /><a href="#" @click.prevent="locate">Update location</a> · <a href="#" @click.prevent="forget">Forget</a>
+      </template>
+      <template v-else>
+        I've assumed you're in London<br />
+        <a href="#" @click.prevent="locate">Use my location</a>
+      </template>
+      <br /><span v-if="locError" class="error">{{ locError }}</span>
     </p>
-    <p v-if="deviceCoordinates.error">{{ deviceCoordinates.error }}</p>
-    <p v-if="!deviceCoordinates.error && !deviceCoordinates.default">
-      Lat, Lng: {{ Number(deviceCoordinates.latitude).toFixed(3) }},
-      {{ Number(deviceCoordinates.longitude).toFixed(3) }}
-      <br />
-      Height above sea: {{ Number(deviceCoordinates.altitude).toFixed(1) }}m
-    </p>
-    <br />
+
     <sky-component
       :now="now"
       :angle="angle"
-      :illuminated="illuminated"
+      :illuminated="current.illuminated"
+      :waxing="current.waxing"
       :times="times"
-      :currentPosition="currentPosition"
-      :waxWane="waxWane"
+      :current="current"
     ></sky-component>
-  </div>
-  `,
-  name: "App",
-  components: { SkyComponent },
-  data: () => ({
-    deviceCoordinates: {
-      default: true,
-      error: false,
-      latitude: 51.5074,
-      longitude: 0.1278,
-      altitude: 0
-    },
-    day: new Date().getDate(),
-    now: new Date(),
-    waxWane : false,
-    midnight: false
-  }),
-  created: function() {
-    this.midnight = this.calculateMidnight();
+
+    <finder-component :coord="coord" :now="now"></finder-component>
+  </div>`,
+  data: () => {
+    const saved = loadLocation();
+    return {
+      location: saved || { ...LONDON },
+      located: !!saved,
+      locError: "",
+      now: new Date(),
+      day: new Date().getDate()
+    };
+  },
+  created() {
     setInterval(() => {
-      let date = new Date();
-      if (date.getDate() != this.day) this.day = date.getDate();
+      const date = new Date();
+      if (date.getDate() !== this.day) this.day = date.getDate();
       this.now = date;
     }, 1000);
   },
-  watch: {
-    day: function() {
-      this.midnight = this.calculateMidnight();
-    },
-    illuminated(newVal,oldVal){
-      if(newVal && oldVal) this.waxWane = newVal > oldVal ? -1 : +1;
-    }
-  },
   methods: {
-    calculateMidnight: function() {
-      console.log("Update to midnight");
-      return {
-        previous: new Date(
-          this.now.getFullYear(),
-          this.now.getMonth(),
-          this.now.getDate(),
-          0,
-          0,
-          0
-        ).getTime(),
-        next: new Date(
-          this.now.getFullYear(),
-          this.now.getMonth(),
-          this.now.getDate() + 2,
-          0,
-          0,
-          0
-        ).getTime()
-      };
-    },
-    getTimesFor() {},
-    locate: function() {
+    hm,
+    dayWord,
+    cardinal: Astro.cardinal,
+    locate() {
+      this.locError = "";
       navigator.geolocation.getCurrentPosition(
         position => {
-          console.log(position);
-          this.deviceCoordinates.latitude = position.coords.latitude;
-          this.deviceCoordinates.longitude = position.coords.longitude;
-          this.deviceCoordinates.altitude = position.coords.altitude || 0;
-          this.deviceCoordinates.default = false;
+          this.location = {
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude,
+            altitude: position.coords.altitude || 0
+          };
+          this.located = true;
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(this.location)); } catch (e) { /* not remembered */ }
         },
-        error => {
-          this.deviceCoordinates.error = error.message;
-        },
+        error => { this.locError = error.message; },
         { maximumAge: 50000, timeout: 20000 }
       );
+    },
+    forget() {
+      try { localStorage.removeItem(STORAGE_KEY); } catch (e) { /* nothing stored */ }
+      this.location = { ...LONDON };
+      this.located = false;
     }
   },
   computed: {
-    jdo() {
-      return new A.JulianDay(this.now);
+    coord() {
+      return Astro.coord(this.location.latitude, this.location.longitude, this.location.altitude);
     },
-    astronomicalCoordinates() {
-      return A.EclCoord.fromWgs84(
-        this.deviceCoordinates.latitude,
-        this.deviceCoordinates.longitude,
-        this.deviceCoordinates.altitide
-      );
+    current() {
+      return Astro.at(this.now, this.coord);
     },
-    sunTopocentricPosition() {
-      return A.Solar.apparentTopocentric(
-        this.jdo,
-        this.astronomicalCoordinates
-      );
-    },
-    moonTopocentricPosition() {
-      return A.Moon.topocentricPosition(this.jdo, this.astronomicalCoordinates);
-    },
-    phase() {
-      return A.MoonIllum.phaseAngleEq2(
-        this.moonTopocentricPosition.eq,
-        this.sunTopocentricPosition
-      );
-    },
-    illuminated() {
-      return A.MoonIllum.illuminated(this.phase);
-    },
+    // Rotation of the bright limb for the drawing (degrees, relative to the observer's vertical).
     angle() {
-      let PA = A.MoonIllum.positionAngle(
-        this.moonTopocentricPosition.eq,
-        this.sunTopocentricPosition
-      );
-      return ((PA - this.moonTopocentricPosition.q) / Math.PI) * -180 + 90;
+      return ((this.current.positionAngle - this.current.q) / Math.PI) * -180 + 90;
     },
-    currentPosition() {
-      return A.Moon.topocentricPosition(this.jdo, this.astronomicalCoordinates)
-        .hz;
-    },
-    nextRise() {
-      return this.times.rise.find(
-        rise => rise.time.getTime() > this.now.getTime()
-      );
-    },
-    nextSet() {
-      return this.times.set.find(
-        set => set.time.getTime() > this.now.getTime()
-      );
+    // Midnight today: the chart covers today + tomorrow; events are searched a day further so
+    // "next rise/set" is always found, even late in the evening on the day the moon skips one.
+    midnight() {
+      this.day; // recompute when the date changes
+      const n = new Date();
+      return new Date(n.getFullYear(), n.getMonth(), n.getDate()).getTime();
     },
     times() {
-      let minute = 3 * 60 * 1000;
-      let second = 1000;
-      let times = {
-        absAlt: 0,
-        rise: [],
-        set: [],
-        detail: []
-      };
-      let k = 0;
-      for (
-        let [i, step, previousPosition] = [
-          this.midnight.previous,
-          minute,
-          false,
-          0
-        ];
-        i <= this.midnight.next;
-        i += step
-      ) {
-        k++;
-        let time = new Date(i);
-        let position = A.Moon.topocentricPosition(
-          new A.JulianDay(time),
-          this.astronomicalCoordinates
-        ).hz;
-        let entry = {
-          time: time,
-          position: position
-        };
-        if (
-          previousPosition &&
-          Math.sign(previousPosition.alt) != Math.sign(position.alt)
-        ) {
-          // we just crossed the horizon
-          if (step == minute) {
-            //backtrack and do this in seconds
-            console.log(`Crossed ${time}, ${step}`);
-            i -= step;
-            step = second;
-            i += step;
-            console.log(`Crossed ${time}, ${step}`);
-            continue;
-          } else {
-            console.log(`Crossed ${time}, ${step}`);
-            //capture the crossing, then skip to next iteration
-            position.alt > 0 ? times.rise.push(entry) : times.set.push(entry);
-            step = minute;
-            i -= i % step;
-            console.log(`Crossed ${time}, ${step}`);
-          }
-        }
-        previousPosition = position;
-        times.absAlt = Math.max(times.absAlt, Math.abs(position.alt));
-        times.detail.push(entry);
+      const start = this.midnight, chartEnd = start + 2 * DAY;
+      const detail = [];
+      let absAlt = 0;
+      for (let t = start; t <= chartEnd; t += 3 * 60e3) {
+        const time = new Date(t);
+        const position = A.Moon.topocentricPosition(new A.JulianDay(time), this.coord, false).hz;
+        absAlt = Math.max(absAlt, Math.abs(position.alt));
+        detail.push({ time, position });
       }
-      console.log(k);
-      return times;
+      const events = Astro.riseSet(this.coord, new Date(start), new Date(start + 3 * DAY));
+      const inChart = e => e.time.getTime() <= chartEnd;
+      return {
+        detail,
+        absAlt,
+        events,
+        rise: events.filter(e => e.type === "rise" && inChart(e)),
+        set: events.filter(e => e.type === "set" && inChart(e))
+      };
+    },
+    nextRise() {
+      return this.times.events.find(e => e.type === "rise" && e.time > this.now);
+    },
+    nextSet() {
+      return this.times.events.find(e => e.type === "set" && e.time > this.now);
     }
   }
 };
