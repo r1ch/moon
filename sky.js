@@ -30,14 +30,6 @@ const SkyComponent = {
     this.moonSvg.append("clipPath").attr("id", "outer-clip")
       .append("circle").attr("r", this.moon.radius).attr("cx", this.moon.radius).attr("cy", this.moon.radius);
 
-    const filter = this.moonSvg.append("defs").append("filter").attr("id", "glow")
-      .attr("x", "-50%").attr("y", "-50%").attr("width", "200%").attr("height", "200%");
-    filter.append("feGaussianBlur").attr("stdDeviation", 1).attr("result", "moonDark");
-    filter.append("feGaussianBlur").attr("stdDeviation", 12).attr("result", "moonShine");
-    const feMerge = filter.append("feMerge");
-    feMerge.append("feMergeNode").attr("in", "moonDark");
-    feMerge.append("feMergeNode").attr("in", "moonShine");
-    feMerge.append("feMergeNode").attr("in", "SourceGraphic");
 
     this.horizonRoot = d3.select("#horizon").append("svg").attr("height", this.horizonFull.height);
     this.horizonSvg = this.horizonRoot.append("g")
@@ -102,8 +94,7 @@ const SkyComponent = {
         .attr("d", moonSweeps.lit.join(" "));
       this.moonSvg.selectAll(".moondark").data([1])
         .join(enter => enter.append("path").attr("class", "moondark").attr("clip-path", "url(#outer-clip)"))
-        .attr("d", moonSweeps.dark.join(" "))
-        .style("filter", "url(#glow)");
+        .attr("d", moonSweeps.dark.join(" "));
 
       const detail = this.times.detail;
       const x = d3.scaleTime().domain([detail[0].time, detail[detail.length - 1].time]).range([0, this.horizonInner.width]);
